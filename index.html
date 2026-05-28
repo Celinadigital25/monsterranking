@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MonsterRanking</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div id="app" v-cloak>
+
+
+    <header>
+      <h1 class="header-titulo">Monster Ranking</h1>
+      <p class="header-sub">Tu ranking personal de Energy Drinks</p>
+      <nav class="header-nav">
+        <a href="#seccion-votar">Votar</a>
+        <a href="#seccion-mi-podio">Mi Podio</a>
+        <a href="#seccion-global">Más elegidas</a>
+        <a href="#seccion-coleccionables">Coleccionables</a>
+      </nav>
+    </header>
+
+    <main>
+
+
+      <section class="seccion" id="seccion-votar">
+        <h2 class="seccion-titulo rosa">🗳️ Armá tu ranking</h2>
+
+        <div class="ya-vote-msg" v-if="yaVote">
+          <p>✅ ¡Ya enviaste tu ranking, <strong>{{ misVotos.nombre }}</strong>!</p>
+          <p class="ya-vote-sub">Cada usuario puede votar una sola vez. Tu podio está abajo. 👇</p>
+        </div>
+
+        <form v-if="!yaVote" novalidate @submit.prevent="guardarVotos">
+
+          <div class="campo-nombre">
+            <label for="formNombre">¿Cómo te llamás?</label>
+            <input
+              id="formNombre"
+              type="text"
+              v-model.trim="formNombre"
+              placeholder="Tu nombre o apodo"
+            />
+          </div>
+
+          <div class="progreso-wrap">
+            <span class="progreso-texto">
+              {{ progresoFormulario }}/{{ monsters.length }} Monsters completadas
+            </span>
+            <div class="progreso-barra">
+              <div class="progreso-fill"
+                :style="{ width: (progresoFormulario / 8 * 100) + '%' }">
+              </div>
+            </div>
+          </div>
+
+          <div class="monsters-grid">
+            <tarjeta-monster-form
+              v-for="monster in monsters"
+              :key="monster.id"
+              :monster="monster"
+              :respuestas="formRespuestas[monster.id]"
+              :ya-vote="false"
+              @update:respuestas="formRespuestas[monster.id] = $event">
+            </tarjeta-monster-form>
+          </div>
+
+          <div class="errores" v-if="errores.length > 0">
+            <p>⚠️ Faltaron estas cosas:</p>
+            <ul>
+              <li v-for="(error, i) in errores" :key="i">{{ error }}</li>
+            </ul>
+          </div>
+
+          <button type="submit" class="btn-guardar">🏆 Guardar mi ranking</button>
+
+        </form>
+
+        <div v-if="yaVote" class="monsters-grid">
+          <tarjeta-monster-form
+            v-for="monster in monsters"
+            :key="monster.id"
+            :monster="monster"
+            :respuestas="misVotos.votos[monster.id]"
+            :ya-vote="true">
+          </tarjeta-monster-form>
+        </div>
+
+      </section>
+
+
+      <section class="seccion" id="seccion-mi-podio" v-if="yaVote">
+        <h2 class="seccion-titulo verde">🏆 El podio de {{ misVotos.nombre }}</h2>
+        <p class="seccion-sub">Las 3 Monsters que más te gustaron según tus puntajes.</p>
+
+        <div class="podio-wrap">
+          <tarjeta-podio
+            v-if="miPodio[1]"
+            :monster="miPodio[1]"
+            :posicion="2"
+            modo="propio">
+          </tarjeta-podio>
+          <tarjeta-podio
+            v-if="miPodio[0]"
+            :monster="miPodio[0]"
+            :posicion="1"
+            modo="propio">
+          </tarjeta-podio>
+          <tarjeta-podio
+            v-if="miPodio[2]"
+            :monster="miPodio[2]"
+            :posicion="3"
+            modo="propio">
+          </tarjeta-podio>
+        </div>
+      </section>
+
+      <section class="seccion" id="seccion-global">
+        <h2 class="seccion-titulo amarillo">📊 Las más elegidas por la gente</h2>
+
+        <div class="aviso-global" v-if="!hayVotosGlobales">
+          <p>😴 Todavía no hay votos. ¡Sé el primero en votar!</p>
+        </div>
+
+        <div v-if="hayVotosGlobales">
+          <p class="seccion-sub">Promedio de puntajes de todos los rankings enviados.</p>
+          <div class="podio-wrap">
+            <tarjeta-podio
+              v-if="topGlobal[1]"
+              :monster="topGlobal[1]"
+              :posicion="2"
+              modo="global">
+            </tarjeta-podio>
+            <tarjeta-podio
+              v-if="topGlobal[0]"
+              :monster="topGlobal[0]"
+              :posicion="1"
+              modo="global">
+            </tarjeta-podio>
+            <tarjeta-podio
+              v-if="topGlobal[2]"
+              :monster="topGlobal[2]"
+              :posicion="3"
+              modo="global">
+            </tarjeta-podio>
+          </div>
+        </div>
+      </section>
+
+
+      <section class="seccion" id="seccion-coleccionables">
+        <h2 class="seccion-titulo violeta">🎨 Mejores diseños coleccionables</h2>
+        <p class="seccion-sub">Las latas más buscadas por los fans de Monster Energy.</p>
+
+        <div class="colec-grid">
+          <tarjeta-coleccionable
+            v-for="item in coleccionables"
+            :key="item.id"
+            :item="item">
+          </tarjeta-coleccionable>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <p>MonsterRanking &copy; 2026 — Hecho con <span>💚</span> y mucha cafeína</p>
+    </footer>
+
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
